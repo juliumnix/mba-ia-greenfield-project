@@ -23,8 +23,72 @@ See `docs/diagrams/software-arch.mermaid` for the full diagram. Key containers:
 - **Video Worker** (FFmpeg) → consumes jobs from queue, processes videos, updates DB and storage
 - **Database** (PostgreSQL) → users, channels, videos, comments, likes
 - **Object Storage** (S3/MinIO) → video files and thumbnails
-- **Message Queue** (TBD) → video processing job queue
+- **Message Queue** (BullMQ + Redis) → video processing job queue
 - **Email Service** (SMTP) → account confirmation and password recovery
+
+## Videos (Phase 03)
+
+Video upload and processing lives in `nestjs-project/src/videos/` (`VideosModule`),
+with object storage in `src/storage/` (`StorageService`) and background processing
+in `src/videos/processing/` (`VideoProcessingModule`).
+
+- **Lifecycle:** `rascunho → processando → pronto / erro`. The draft is created at
+  upload initiation; the worker moves it to `pronto` (with metadata + thumbnail)
+  or `erro` (with `error_message`).
+- **Upload (multipart, up to 10 GiB):** the API never sees the bytes. The client
+  gets presigned part URLs (`POST /videos/upload/initiate` → `POST
+  /videos/:id/upload/sign-part` → PUT directly to MinIO → `POST
+  /videos/:id/upload/complete`; `POST /videos/:id/upload/abort` cancels).
+  Completion validates via `ListParts` that the uploaded bytes total the declared
+  `file_size`, then enqueues the processing job. Each video gets a unique 10-char
+  `short_id` (`[A-Za-z0-9]`, retry on collision) used in its public URLs.
+- **Storage (MinIO/S3-compatible):** `StorageService` is the only place that talks
+  to object storage (AWS SDK v3, path-style, private bucket `streamtube`, prefixes
+  `videos/<videoId>/` and `thumbnails/<videoId>.jpg`). The abort-incomplete-multipart
+  lifecycle rule is best-effort: the pinned Silo build rejects
+  `AbortIncompleteMultipartUpload`, so the service logs a warning and continues
+  without it — the explicit abort endpoint is the reliable cleanup.
+- **Queue (BullMQ + Redis):** queue `video-processing`, job `process-video`
+  (`jobId = process-video-<videoId>`, one job per video; attempts 3, exponential
+  backoff from 5000 ms). The processor (`@Processor` + `WorkerHost`) lives only in
+  `VideoProcessingModule`, which is imported only by `WorkerModule` — the API
+  process never consumes jobs.
+- **Processing (worker):** `ffprobe` extracts duration, resolution, codec and fps;
+  `ffmpeg` generates one JPEG thumbnail frame (seek 1 s, fallback 0 s, max 1280 px
+  wide). Invalid media throws `UnrecoverableError` (no retry); on final failure the
+  `failed` event marks the video `erro`. Temp files are removed in `finally`.
+- **Retrieval:** `GET /videos` (list) and `GET /videos/:id` are authenticated and
+  owner-scoped (another channel's video reads as 404 `VIDEO_NOT_FOUND`).
+  `GET /videos/:shortId/stream`, `/download` and `/thumbnail` are `@Public()`
+  (anonymous) with a `status = pronto` gate (otherwise 409 `VIDEO_NOT_READY`).
+  Streaming is an API proxy with `Range` support: no `Range` → 200 with the full
+  file; valid `Range` → 206 with `Content-Range`/`Accept-Ranges`/`Content-Length`;
+  unsatisfiable `Range` → 416 `RANGE_NOT_SATISFIABLE` with
+  `Content-Range: bytes */<total>`. Download adds
+  `Content-Disposition: attachment`. The API streams from storage and never buffers
+  the whole file in memory.
+- **Config namespaces** (`registerAs` + Joi): `storage` (`S3_*`,
+  `PRESIGNED_URL_EXPIRES_IN_SECONDS`), `queue` (`REDIS_*`,
+  `VIDEO_PROCESSING_*`), `videos` (`VIDEO_MAX_FILE_SIZE_BYTES`,
+  `VIDEO_ALLOWED_CONTENT_TYPES`, `VIDEO_THUMBNAIL_*`), plus `app.url` (`APP_URL`)
+  used to build `thumbnail_url`/`stream_url` (null until `pronto`).
+
+## Running the API and the worker
+
+```bash
+cd nestjs-project
+npm run start:dev          # API on http://localhost:3000
+npm run start:worker:dev   # worker (no HTTP port; logs "Worker started")
+```
+
+In Docker Compose (`nestjs-project/compose.yaml`) the same code runs as two
+services, `nestjs-api` and `worker` (same image, no published ports on the
+worker), with `db` (PostgreSQL), `minio` (Silo, S3 API on 9000, console on 9001)
+and `redis` (8.x, `--appendonly yes --maxmemory-policy noeviction`). The worker
+needs FFmpeg/`ffprobe`, installed in the dev image via `apt install ffmpeg`.
+Migrations: `npm run migration:run` (3 migrations: `CreateUsersAndChannels`,
+`CreateAuthTokens`, `CreateVideos`); `npm run migration:generate` must report no
+schema changes.
 
 ## Docker Networking
 
