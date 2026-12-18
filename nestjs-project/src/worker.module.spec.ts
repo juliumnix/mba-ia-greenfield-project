@@ -1,20 +1,15 @@
-// Same host-native env as test/videos.e2e-spec.ts (Docker cannot start
-// containers in this sandbox): PostgreSQL 16 on 127.0.0.1:5432, MinIO (Silo)
-// on localhost:9000, Redis 8 on localhost:6379, Mailpit on localhost:1025.
-// These must be set before the imports below are evaluated, because
-// AppModule validates the environment with Joi at module creation.
-process.env.DB_HOST = '127.0.0.1';
+// Runs inside the nestjs-api container like every other suite: DB_HOST, REDIS_HOST,
+// S3_ENDPOINT and MAIL_HOST come from .env (Compose service names). The values
+// below must be set before the imports are evaluated, because AppModule
+// validates the environment with Joi at module creation.
 process.env.DB_PORT = '5432';
 process.env.DB_USERNAME = 'streamtube';
 process.env.DB_PASSWORD = 'streamtube';
 process.env.DB_NAME = 'streamtube';
 process.env.JWT_SECRET = 'test-access-secret';
 process.env.JWT_REFRESH_SECRET = 'test-refresh-secret';
-process.env.S3_ENDPOINT = 'http://localhost:9000';
 process.env.S3_ACCESS_KEY = 'streamtube';
 process.env.S3_SECRET_KEY = 'streamtube';
-process.env.REDIS_HOST = 'localhost';
-process.env.MAIL_HOST = 'localhost';
 
 import { getQueueToken } from '@nestjs/bullmq';
 import { Test, TestingModule } from '@nestjs/testing';

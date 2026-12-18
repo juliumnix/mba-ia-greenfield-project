@@ -67,13 +67,10 @@ describe('VideoProcessor (integration)', () => {
   let userCounter = 0;
 
   beforeAll(async () => {
-    process.env.DB_HOST = '127.0.0.1';
-    process.env.S3_ENDPOINT = 'http://localhost:9000';
     process.env.S3_REGION = 'us-east-1';
     process.env.S3_ACCESS_KEY = 'streamtube';
     process.env.S3_SECRET_KEY = 'streamtube';
     process.env.S3_BUCKET = 'streamtube';
-    process.env.REDIS_HOST = 'localhost';
 
     module = await Test.createTestingModule({
       imports: [

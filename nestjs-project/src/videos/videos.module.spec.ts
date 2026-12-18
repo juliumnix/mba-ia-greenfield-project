@@ -16,13 +16,10 @@ const ALL_ENTITIES = [User, Channel, Video];
 
 describe('VideosModule', () => {
   it('should compile with TypeOrmModule.forFeature, ChannelsModule, StorageModule and Bull queue wiring', async () => {
-    process.env.DB_HOST = '127.0.0.1';
-    process.env.S3_ENDPOINT = 'http://localhost:9000';
     process.env.S3_REGION = 'us-east-1';
     process.env.S3_ACCESS_KEY = 'streamtube';
     process.env.S3_SECRET_KEY = 'streamtube';
     process.env.S3_BUCKET = 'streamtube';
-    process.env.REDIS_HOST = 'localhost';
 
     const module = await Test.createTestingModule({
       imports: [

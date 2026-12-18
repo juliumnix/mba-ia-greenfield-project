@@ -1,21 +1,15 @@
-// E2E runs against the real services on the host (native fallbacks for the
-// Compose services — Docker cannot start containers in this sandbox):
-// PostgreSQL 16 on 127.0.0.1:5432, MinIO (Silo) on localhost:9000, Redis 8
-// on localhost:6379, Mailpit on localhost:1025. The tables are expected to
-// exist (migrations, or created by the synchronize-based integration specs),
-// same as the existing auth E2E.
-process.env.DB_HOST = '127.0.0.1';
+// E2E runs inside the nestjs-api container against the Compose services
+// (db, minio, redis, mailpit): hosts come from .env, like the existing auth
+// E2E. The tables are expected to exist (migrations, or created by the
+// synchronize-based integration specs).
 process.env.DB_PORT = '5432';
 process.env.DB_USERNAME = 'streamtube';
 process.env.DB_PASSWORD = 'streamtube';
 process.env.DB_NAME = 'streamtube';
 process.env.JWT_SECRET = 'test-jwt-secret';
 process.env.JWT_REFRESH_SECRET = 'test-jwt-refresh-secret';
-process.env.S3_ENDPOINT = 'http://localhost:9000';
 process.env.S3_ACCESS_KEY = 'streamtube';
 process.env.S3_SECRET_KEY = 'streamtube';
-process.env.REDIS_HOST = 'localhost';
-process.env.MAIL_HOST = 'localhost';
 
 import { getQueueToken } from '@nestjs/bullmq';
 import { INestApplication, ValidationPipe } from '@nestjs/common';
