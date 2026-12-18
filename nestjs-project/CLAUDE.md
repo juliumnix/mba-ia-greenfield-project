@@ -33,7 +33,13 @@ docker compose exec nestjs-api npm run start:dev
 
 Services:
 - `nestjs-api` — NestJS API, port `3000`
+- `worker` — processador de vídeos (BullMQ + FFmpeg), processo separado da API (`npm run start:worker:dev`); depende de `db`, `minio` e `redis`
 - `db` — PostgreSQL 17, port `5432`, database `streamtube`, user/password `streamtube`
+- `minio` — object storage S3-compatível (`pgsty/silo`), API `9000`, console `9001`, bucket `streamtube`
+- `redis` — fila do BullMQ, port `6379`
+- `mailpit` — SMTP de desenvolvimento, SMTP `1025`, UI `8025`
+
+O `worker` monta o código do host e precisa do `node_modules`: no primeiro uso, depois do `npm install`, suba-o de novo com `docker compose up -d worker` (antes disso ele sai com `nest: not found`).
 
 All verification and teardown commands run on the **host machine**:
 
