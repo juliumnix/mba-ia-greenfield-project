@@ -71,6 +71,9 @@ describe('VideoProcessor (integration)', () => {
     process.env.S3_ACCESS_KEY = 'streamtube';
     process.env.S3_SECRET_KEY = 'streamtube';
     process.env.S3_BUCKET = 'streamtube';
+    // Fila própria dos testes: o worker do Compose não pode disputar os jobs
+    // com o VideoProcessor que este teste sobe (ele consome o prefixo 'bull').
+    process.env.QUEUE_PREFIX = 'streamtube-test';
 
     module = await Test.createTestingModule({
       imports: [

@@ -29,6 +29,7 @@ export const envValidationSchema = Joi.object({
   PRESIGNED_URL_EXPIRES_IN_SECONDS: Joi.number().default(3600),
   REDIS_HOST: Joi.string().default('redis'),
   REDIS_PORT: Joi.number().default(6379),
+  QUEUE_PREFIX: Joi.string().default('bull'),
   VIDEO_PROCESSING_CONCURRENCY: Joi.number().default(1),
   VIDEO_PROCESSING_ATTEMPTS: Joi.number().default(3),
   VIDEO_PROCESSING_BACKOFF_MS: Joi.number().default(5000),
