@@ -65,6 +65,9 @@ describe('VideosService (integration)', () => {
     process.env.S3_ACCESS_KEY = 'streamtube';
     process.env.S3_SECRET_KEY = 'streamtube';
     process.env.S3_BUCKET = 'streamtube';
+    // Fila própria dos testes: o worker do Compose consome o prefixo padrão
+    // ('bull') e levaria o job de "waiting" para "active" antes da asserção.
+    process.env.QUEUE_PREFIX = 'streamtube-test';
 
     module = await Test.createTestingModule({
       imports: [

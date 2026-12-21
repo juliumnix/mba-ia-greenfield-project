@@ -19,6 +19,7 @@ import { VideosService } from './videos.service';
       imports: [ConfigModule],
       inject: [queueConfig.KEY],
       useFactory: (config: ConfigType<typeof queueConfig>) => ({
+        prefix: config.queuePrefix,
         connection: {
           host: config.redisHost,
           port: config.redisPort,

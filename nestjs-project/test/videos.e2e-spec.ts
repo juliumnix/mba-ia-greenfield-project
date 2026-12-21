@@ -10,6 +10,10 @@ process.env.JWT_SECRET = 'test-jwt-secret';
 process.env.JWT_REFRESH_SECRET = 'test-jwt-refresh-secret';
 process.env.S3_ACCESS_KEY = 'streamtube';
 process.env.S3_SECRET_KEY = 'streamtube';
+// Fila própria dos testes: o worker do Compose consome o prefixo padrão
+// ('bull') e levaria o job de "waiting" para "active" antes da asserção.
+// Precisa vir antes dos imports: o AppModule lê a configuração ao ser importado.
+process.env.QUEUE_PREFIX = 'streamtube-test';
 
 import { getQueueToken } from '@nestjs/bullmq';
 import { INestApplication, ValidationPipe } from '@nestjs/common';

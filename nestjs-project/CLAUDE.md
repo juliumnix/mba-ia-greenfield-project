@@ -99,6 +99,8 @@ docker compose exec nestjs-api npm run test:e2e   # already configured
 
 Parallel execution causes FK violations, deadlocks, and cross-suite contamination because suites truncate or seed shared tables concurrently.
 
+The suites also run with the `worker` service up. The specs that enqueue or process video jobs (`videos.service.integration-spec.ts`, `video-processor.integration-spec.ts`, `test/videos.e2e-spec.ts`) set `QUEUE_PREFIX=streamtube-test`, so they use their own BullMQ queue in Redis (API and worker use the default prefix `bull`). Without this, the Compose worker would consume the test jobs before the assertions. New specs that enqueue `video-processing` jobs must do the same.
+
 During active development, run only the tests related to the file being changed (`npm test -- path/to/file.spec.ts`). Before declaring a task done, run the full suite — see the global `CLAUDE.md` → "Definition of Done (Technical)".
 
 ## Long-running Processes
